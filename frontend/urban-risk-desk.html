@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Urban Risk Desk — Overview</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="lib/leaflet.css" />
+    <style>
+        /* ============================================================
+           DESIGN SYSTEM — Liquid Glass (iPhone-inspired)
+           Palette strictly from brief:
+           bg #020806 / #030D09 / #06120D
+           glass rgba(12,45,32,0.20)
+           border rgba(180,255,220,0.14)
+           text #F3F8F5
+           emerald #00DFA0 / #00B982 / #008F65
+           ============================================================ */
+        :root {
+            --bg-1: #020806;
+            --bg-2: #030D09;
+            --bg-3: #06120D;
+            --glass: rgba(12, 45, 32, 0.20);
+            --glass-strong: rgba(12, 45, 32, 0.42);
+            --glass-border: rgba(180, 255, 220, 0.14);
+            --glass-border-bright: rgba(180, 255, 220, 0.28);
+            --ink: #F3F8F5;
+            --muted: rgba(243, 248, 245, 0.62);
+            --dim: rgba(243, 248, 245, 0.38);
+            --emerald: #00DFA0;
+            --emerald-2: #00B982;
+            --emerald-3: #008F65;
+            --danger: #FF6B6B;
+            --warn: #FFC857;
+            --ok: #00DFA0;
+            --r: 22px;
+            --r-sm: 14px;
+            --r-xs: 10px;
+            --blur: 28px;
+            --blur-strong: 40px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-1);
+            color: var(--ink);
+            min-height: 100vh;
+            overflow-x: hidden;
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ---------- Cinematic multi-layer background ---------- */
+        .bg {
+            position: fixed; inset: 0; z-index: 0; pointer-events: none;
+            background:
+                radial-gradient(70vmax circle at 12% 8%, rgba(0, 223, 160, 0.10), transparent 58%),
+                radial-gradient(55vmax circle at 90% 18%, rgba(0, 185, 130, 0.08), transparent 55%),
+                radial-gradient(60vmax circle at 50% 95%, rgba(0, 143, 101, 0.07), transparent 50%),
+                linear-gradient(180deg, var(--bg-1) 0%, var(--bg-2) 45%, var(--bg-3) 100%);
+        }
+        .bg-noise {
+            position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0.4;
+            background-image:
+                linear-gradient(rgba(180, 255, 220, 0.018) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(180, 255, 220, 0.018) 1px, transparent 1px);
+            background-size: 96px 96px;
+            mask-image: radial-gradient(circle at 50% 40%, black 30%, transparent 75%);
+            -webkit-mask-image: radial-gradient(circle at 50% 40%, black 30%, transparent 75%);
+        }
+
+        /* ---------- Top navigation (brand + link to details) ---------- */
+        .top-nav {
+            position: sticky; top: 0; z-index: 100;
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 16px 28px;
+            background: rgba(3, 13, 9, 0.38);
+            backdrop-filter: blur(var(--blur-strong)) saturate(150%);
+            -webkit-backdrop-filter: blur(var(--blur-strong)) saturate(150%);
+            border-bottom: 1px solid var(--glass-border);
+        }
+        .brand {
+            font-family: 'Manrope', sans-serif; font-weight: 800;
+            font-size: 1.1rem; letter-spacing: 1.5px; text-transform: uppercase;
+            display: flex; align-items: center; gap: 10px;
+        }
+        .brand .orb {
+            width: 30px; height: 30px; border-radius: 11px;
+            background: linear-gradient(135deg, rgba(0, 223, 160, 0.35), rgba(0, 143, 101, 0.20));
+            border: 1px solid rgba(180, 255, 220, 0.22);
+            backdrop-filter: blur(8px);
+            box-shadow: 0 4px 24px rgba(0, 223, 160, 0.22), inset 0 1px 0 rgba(255,255,255,0.1);
+            display: flex; align-items: center; justify-content: center;
+        }
+        .brand .orb svg { width: 15px; height: 15px; stroke: var(--emerald); stroke-width: 2; fill: none; }
+
+        .nav-link {
+            font-family: 'Inter', sans-serif; font-size: 0.78rem; font-weight: 500;
+            letter-spacing: 0.3px; color: var(--ink); text-decoration: none;
+            padding: 10px 18px; border-radius: 999px;
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(16px) saturate(140%);
+            -webkit-backdrop-filter: blur(16px) saturate(140%);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: inline-flex; align-items: center; gap: 8px;
+        }
+        .nav-link:hover {
+            border-color: var(--glass-border-bright);
+            box-shadow: 0 6px 28px rgba(0, 223, 160, 0.18), inset 0 1px 0 rgba(255,255,255,0.12);
+            transform: translateY(-1px);
+        }
+        .nav-link svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; }
+
+        /* ---------- Main ---------- */
+        main { position: relative; z-index: 10; padding: 0 28px 64px; }
+
+        /* ---------- Hero ---------- */
+        .hero {
+            padding: 72px 0 44px;
+            animation: fadeUp 0.8s cubic-bezier(0.4,0,0.2,1) both;
+        }
+        .hero .eyebrow {
+            font-size: 0.72rem; font-weight: 600; letter-spacing: 2px;
+            text-transform: uppercase; color: var(--emerald);
+            margin-bottom: 18px;
+            display: inline-flex; align-items: center; gap: 8px;
+        }
+        .hero .eyebrow::before {
+            content: ''; width: 6px; height: 6px; border-radius: 50%;
+            background: var(--emerald); box-shadow: 0 0 12px var(--emerald);
+            animation: pulse 2.4s ease-in-out infinite;
+        }
+        .hero h1 {
+            font-family: 'Manrope', sans-serif; font-weight: 800;
+            font-size: clamp(2.4rem, 5.5vw, 4rem);
+            line-height: 1.05; letter-spacing: -1px;
+            margin-bottom: 18px;
+            background: linear-gradient(135deg, var(--ink) 30%, var(--emerald) 100%);
+            -webkit-background-clip: text; background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .hero p {
+            font-size: 1.05rem; color: var(--muted); max-width: 58ch;
+            line-height: 1.65;
+        }
+
+        /* ---------- Glass panel base ---------- */
+        .glass {
+            background: var(--glass);
+            backdrop-filter: blur(var(--blur)) saturate(150%);
+            -webkit-backdrop-filter: blur(var(--blur)) saturate(150%);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--r);
+            box-shadow:
+                0 12px 40px rgba(0, 0, 0, 0.35),
+                inset 0 1px 0 rgba(255, 255, 255, 0.08),
+                inset 0 -1px 0 rgba(0, 0, 0, 0.15);
+            position: relative;
+            overflow: hidden;
+        }
+        .glass::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(180, 255, 220, 0.25), transparent);
+            pointer-events: none;
+        }
+        .glass::after {
+            content: ''; position: absolute; inset: 0;
+            background: radial-gradient(circle at 80% 0%, rgba(0, 223, 160, 0.08), transparent 55%);
+            pointer-events: none;
+        }
+
+        .section-title {
+            font-family: 'Manrope', sans-serif; font-weight: 700;
+            font-size: 1.1rem; letter-spacing: -0.3px;
+            margin-bottom: 18px; display: flex; align-items: center; gap: 12px;
+        }
+        .section-title .line {
+            flex: 1; height: 1px;
+            background: linear-gradient(90deg, var(--glass-border), transparent);
+        }
+        .section-title .tag {
+            font-family: 'Inter', sans-serif; font-size: 0.62rem; font-weight: 600;
+            letter-spacing: 1.4px; text-transform: uppercase;
+            color: var(--emerald); padding: 3px 10px;
+            border: 1px solid rgba(0, 223, 160, 0.28);
+            border-radius: 999px;
+            background: rgba(0, 223, 160, 0.08);
+        }
+
+        /* ---------- Metrics ---------- */
+        .metrics {
+            display: grid; grid-template-columns: repeat(4, 1fr);
+            gap: 16px; margin-bottom: 36px;
+        }
+        .metric { padding: 22px 22px 20px; transition: all 0.35s; }
+        .metric:hover {
+            border-color: var(--glass-border-bright);
+            transform: translateY(-3px);
+            box-shadow:
+                0 18px 50px rgba(0, 223, 160, 0.10),
+                inset 0 1px 0 rgba(255, 255, 255, 0.12);
+        }
+        .metric .label {
+            font-size: 0.68rem; font-weight: 600; letter-spacing: 1.4px;
+            text-transform: uppercase; color: var(--muted); display: block;
+            margin-bottom: 12px;
+        }
+        .metric .value {
+            font-family: 'Manrope', sans-serif; font-weight: 800;
+            font-size: clamp(1.8rem, 3vw, 2.4rem); line-height: 1;
+            letter-spacing: -0.5px;
+        }
+        .metric .unit { font-size: 0.5em; color: var(--emerald); font-weight: 700; }
+        .metric .sub {
+            font-size: 0.72rem; color: var(--dim); margin-top: 10px;
+            display: flex; align-items: center; gap: 6px;
+        }
+        .metric .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--emerald); box-shadow: 0 0 8px var(--emerald); }
+
+        /* ---------- Borough cards ---------- */
+        .borough-grid {
+            display: grid; grid-template-columns: repeat(5, 1fr);
+            gap: 14px; margin-bottom: 40px;
+        }
+        .boro {
+            padding: 18px 16px; text-align: center; cursor: default;
+            transition: all 0.35s;
+        }
+        .boro:hover {
+            border-color: var(--glass-border-bright);
+            transform: translateY(-2px);
+        }
+        .boro .name {
+            font-family: 'Manrope', sans-serif; font-weight: 700;
+            font-size: 0.85rem; letter-spacing: -0.2px; margin-bottom: 8px;
+        }
+        .boro .rate {
+            font-family: 'Manrope', sans-serif; font-weight: 800;
+            font-size: 1.7rem; line-height: 1; margin-bottom: 6px;
+        }
+        .boro .rate.high { color: var(--danger); }
+        .boro .rate.medium { color: var(--warn); }
+        .boro .rate.low { color: var(--emerald); }
+        .boro .count { font-size: 0.7rem; color: var(--muted); }
+        .boro .bar {
+            margin-top: 12px; height: 3px; border-radius: 2px;
+            background: rgba(180, 255, 220, 0.08); overflow: hidden;
+        }
+        .boro .bar > span {
+            display: block; height: 100%; border-radius: 2px;
+            background: linear-gradient(90deg, var(--emerald), var(--emerald-2));
+        }
+
+        /* ---------- Map preview ---------- */
+        .map-preview {
+            margin-bottom: 40px; height: 460px;
+            position: relative; overflow: hidden;
+        }
+        #preview-map { width: 100%; height: 100%; background: var(--bg-2); }
+        .map-overlay {
+            position: absolute; bottom: 22px; left: 22px; z-index: 500;
+        }
+        .map-cta {
+            padding: 12px 20px; border-radius: 999px;
+            background: var(--glass-strong);
+            backdrop-filter: blur(20px) saturate(160%);
+            -webkit-backdrop-filter: blur(20px) saturate(160%);
+            border: 1px solid var(--glass-border-bright);
+            color: var(--ink); font-size: 0.8rem; font-weight: 600;
+            text-decoration: none; display: inline-flex; align-items: center; gap: 8px;
+            transition: all 0.3s;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.1);
+        }
+        .map-cta:hover {
+            box-shadow: 0 12px 40px rgba(0, 223, 160, 0.22), inset 0 1px 0 rgba(255,255,255,0.15);
+            transform: translateY(-1px);
+        }
+        .map-cta svg { width: 14px; height: 14px; stroke: var(--emerald); fill: none; stroke-width: 2; }
+
+        /* ---------- Analytics highlight ---------- */
+        .analytics-hl { margin-bottom: 40px; }
+        .analytics-hl .inner { padding: 26px 28px; }
+        .analytics-hl-grid {
+            display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px; align-items: center;
+        }
+        .analytics-hl h3 {
+            font-family: 'Manrope', sans-serif; font-weight: 700;
+            font-size: 1.35rem; letter-spacing: -0.4px; margin-bottom: 10px;
+        }
+        .analytics-hl p { font-size: 0.9rem; color: var(--muted); line-height: 1.6; margin-bottom: 16px; }
+        .analytics-hl .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+        .btn-primary {
+            font-size: 0.78rem; font-weight: 600; letter-spacing: 0.3px;
+            color: var(--bg-1); text-decoration: none;
+            background: linear-gradient(135deg, var(--emerald), var(--emerald-2));
+            padding: 11px 22px; border-radius: 999px;
+            display: inline-flex; align-items: center; gap: 8px;
+            transition: all 0.3s;
+            box-shadow: 0 6px 24px rgba(0, 223, 160, 0.28);
+        }
+        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 10px 32px rgba(0, 223, 160, 0.38); }
+        .btn-secondary {
+            font-size: 0.78rem; font-weight: 600;
+            color: var(--ink); text-decoration: none;
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(12px);
+            padding: 11px 20px; border-radius: 999px;
+            display: inline-flex; align-items: center; gap: 8px;
+            transition: all 0.3s;
+        }
+        .btn-secondary:hover { border-color: var(--glass-border-bright); }
+
+        /* Chart canvas in highlight */
+        .mini-chart { position: relative; height: 200px; }
+
+        /* ---------- CTA strip ---------- */
+        .cta-strip {
+            margin-top: 8px; padding: 36px 40px;
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 24px; flex-wrap: wrap;
+        }
+        .cta-strip h2 {
+            font-family: 'Manrope', sans-serif; font-weight: 700;
+            font-size: 1.6rem; letter-spacing: -0.5px;
+        }
+        .cta-strip p { font-size: 0.9rem; color: var(--muted); margin-top: 6px; }
+
+        /* ---------- Loader ---------- */
+        .loader {
+            position: fixed; inset: 0; z-index: 9999;
+            background: var(--bg-1);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            transition: opacity 0.5s, visibility 0.5s;
+        }
+        .loader.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+        .loader-orb {
+            width: 60px; height: 60px; border-radius: 50%;
+            background: radial-gradient(circle at 35% 30%, rgba(0, 223, 160, 0.5), rgba(0, 143, 101, 0.15));
+            border: 1px solid rgba(180, 255, 220, 0.18);
+            box-shadow: 0 0 60px rgba(0, 223, 160, 0.3), inset 0 1px 0 rgba(255,255,255,0.15);
+            animation: breathe 2s ease-in-out infinite;
+            margin-bottom: 20px;
+        }
+        .loader p {
+            font-size: 0.72rem; font-weight: 600; letter-spacing: 3px;
+            text-transform: uppercase; color: var(--emerald);
+        }
+
+        /* ---------- Leaflet dark tuning ---------- */
+        .leaflet-container { background: var(--bg-2) !important; }
+        .leaflet-control-attribution { display: none; }
+        .leaflet-tooltip.borough-label {
+            background: transparent; border: none; box-shadow: none;
+            color: rgba(243, 248, 245, 0.85);
+            font-family: 'Manrope', sans-serif; font-weight: 700;
+            font-size: 0.78rem; letter-spacing: 0.5px; text-transform: uppercase;
+            text-shadow: 0 1px 4px rgba(0,0,0,0.8);
+        }
+        .leaflet-control-zoom a {
+            background: var(--glass-strong) !important;
+            color: var(--ink) !important;
+            border-color: var(--glass-border) !important;
+            backdrop-filter: blur(16px);
+        }
+
+        /* ---------- Scrollbar ---------- */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg-1); }
+        ::-webkit-scrollbar-thumb { background: rgba(180, 255, 220, 0.15); border-radius: 4px; }
+
+        /* ---------- Animations ---------- */
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
+        @keyframes breathe { 0%,100% { transform: scale(1); opacity: 0.85; } 50% { transform: scale(1.08); opacity: 1; } }
+
+        .reveal { opacity: 0; transform: translateY(18px); transition: all 0.7s cubic-bezier(0.4,0,0.2,1); }
+        .reveal.visible { opacity: 1; transform: translateY(0); }
+        .d1 { transition-delay: 0.08s; } .d2 { transition-delay: 0.16s; } .d3 { transition-delay: 0.24s; }
+
+        /* ---------- Responsive ---------- */
+        @media (max-width: 1000px) {
+            .metrics { grid-template-columns: repeat(2, 1fr); }
+            .borough-grid { grid-template-columns: repeat(3, 1fr); }
+            .analytics-hl-grid { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 640px) {
+            main { padding: 0 16px 40px; }
+            .top-nav { padding: 14px 16px; }
+            .hero { padding: 44px 0 30px; }
+            .metrics { grid-template-columns: 1fr; }
+            .borough-grid { grid-template-columns: repeat(2, 1fr); }
+            .map-preview { height: 340px; }
+            .cta-strip { padding: 24px; flex-direction: column; align-items: flex-start; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg"></div>
+    <div class="bg-noise"></div>
+
+    <div class="loader" id="loader">
+        <div class="loader-orb"></div>
+        <p>Loading Intelligence</p>
+    </div>
+
+    <nav class="top-nav" aria-label="Main navigation">
+        <div class="brand">
+            <div class="orb"><svg viewBox="0 0 24 24"><path d="M12 2L3 7l9 5 9-5-9-5z"/><path d="M12 17L3 12l9-5 9 5-9 5z"/></svg></div>
+            <span>Urban Risk Desk</span>
+        </div>
+        <a class="nav-link" href="index.html">
+            <span>Open Detailed Analytics</span>
+            <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </a>
+    </nav>
+
+    <main>
+        <!-- Hero -->
+        <section class="hero">
+            <div class="eyebrow">NYC 311 Intelligence · Live Backend</div>
+            <h1>See the city. Understand the risk.</h1>
+            <p>AI-powered urban risk intelligence &nbsp;|&nbsp; real-time insights &nbsp;|&nbsp; city-wide resource optimization</p>
+        </section>
+
+        <!-- KPI Metrics -->
+        <section class="metrics">
+            <div class="metric glass reveal d1">
+                <span class="label">Total Complaints</span>
+                <div class="value" id="kpi-total">0</div>
+                <div class="sub">Live dataset</div>
+            </div>
+            <div class="metric glass reveal d1">
+                <span class="label">At-Risk Rate (48h)</span>
+                <div class="value"><span id="kpi-slow">0</span><span class="unit">%</span></div>
+                <div class="sub">Slow resolution</div>
+            </div>
+            <div class="metric glass reveal d2">
+                <span class="label">Open Complaints</span>
+                <div class="value" id="kpi-open">0</div>
+                <div class="sub">Real-time data</div>
+            </div>
+            <div class="metric glass reveal d2">
+                <span class="label">Boroughs Covered</span>
+                <div class="value" id="kpi-boros">5</div>
+                <div class="sub">NYC wide</div>
+            </div>
+        </section>
+
+        <!-- Borough Snapshot -->
+        <div class="section-title reveal">Borough Risk Snapshot <span class="tag">Live</span><span class="line"></span></div>
+        <section class="borough-grid" id="borough-grid"></section>
+
+        <!-- Map Preview -->
+        <div class="section-title reveal">City Risk Map <span class="tag">Preview</span><span class="line"></span></div>
+        <section class="map-preview glass reveal">
+            <div id="preview-map"></div>
+        </section>
+
+        <!-- Analytics Highlight -->
+        <div class="section-title reveal">Analytics Highlight <span class="line"></span></div>
+        <section class="analytics-hl glass reveal">
+            <div class="inner">
+                <div class="analytics-hl-grid">
+                    <div>
+                        <h3>Predictive delay modeling at city scale.</h3>
+                        <p>Our HistGradientBoosting model estimates the probability that any complaint resolves beyond 48 hours, using historical volume, complaint type, borough, and temporal signals. Cluster intelligence surfaces recurring risk profiles across ZIP &times; complaint-type groups.</p>
+                        <div class="actions">
+                            <a class="btn-primary" href="index.html#analytics">
+                                View Full Analytics
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                            </a>
+                        </div>
+                    </div>
+                    <div class="mini-chart">
+                        <canvas id="preview-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+            </main>
+
+    <script src="lib/leaflet.js"></script>
+    <script src="lib/chart.js"></script>
+    <script>
+        const API_BASE = (location.hostname === '127.0.0.1' || location.hostname === 'localhost')
+            ? 'http://127.0.0.1:8000'
+            : `${location.protocol}//${location.host}`;
+
+        async function apiFetch(path) {
+            const res = await fetch(API_BASE + path);
+            if (!res.ok) throw new Error(`API ${path} ${res.status}`);
+            return res.json();
+        }
+
+        function animateCounter(el, target, suffix = '', duration = 1000) {
+            const isFloat = String(target).includes('.');
+            const t0 = performance.now();
+            function step(now) {
+                const p = Math.min((now - t0) / duration, 1);
+                const e = 1 - Math.pow(1 - p, 3);
+                const v = target * e;
+                el.textContent = (isFloat ? v.toFixed(1) : Math.floor(v).toLocaleString()) + suffix;
+                if (p < 1) requestAnimationFrame(step);
+            }
+            requestAnimationFrame(step);
+        }
+
+        function riskClass(rate) {
+            if (rate >= 40) return 'high';
+            if (rate >= 20) return 'medium';
+            return 'low';
+        }
+
+        let previewMap = null;
+
+        async function init() {
+            try {
+                const [ov, boro] = await Promise.all([
+                    apiFetch('/api/overview'),
+                    apiFetch('/api/borough-summary')
+                ]);
+                const boroughs = boro.boroughs;
+
+                animateCounter(document.getElementById('kpi-total'), ov.total_complaints);
+                animateCounter(document.getElementById('kpi-slow'), ov.at_risk_pct ?? 0, '');
+                animateCounter(document.getElementById('kpi-open'), ov.open_complaints);
+                document.getElementById('kpi-boros').textContent = Object.keys(boroughs).length;
+
+                // Borough cards
+                document.getElementById('borough-grid').innerHTML = Object.entries(boroughs).map(([name, d], i) => {
+                    const rc = riskClass(d.observed_slow_rate_pct);
+                    const w = Math.min(d.observed_slow_rate_pct * 2, 100);
+                    return `
+                        <div class="boro glass reveal d${(i % 3) + 1}">
+                            <div class="name">${name}</div>
+                            <div class="rate ${rc}">${d.observed_slow_rate_pct}%</div>
+                            <div class="count">${d.total_complaints.toLocaleString()} reports</div>
+                            <div class="bar"><span style="width:${w}%;background:${rc === 'high' ? 'var(--danger)' : rc === 'medium' ? 'var(--warn)' : 'var(--emerald)'}"></span></div>
+                        </div>
+                    `;
+                }).join('');
+
+                // Init map preview
+                initPreviewMap(boroughs);
+
+                // Preview chart
+                initPreviewChart(boroughs);
+
+                // Reveal
+                requestAnimationFrame(() => {
+                    document.querySelectorAll('.reveal').forEach(el => el.classList.add('visible'));
+                });
+
+                setTimeout(() => document.getElementById('loader').classList.add('hidden'), 600);
+            } catch (err) {
+                console.error('Init failed:', err);
+                document.getElementById('loader')?.classList.add('hidden');
+            }
+        }
+
+        function initPreviewMap(boroughs) {
+            previewMap = L.map('preview-map', {
+                center: [40.7128, -74.006], zoom: 11, zoomControl: false,
+                attributionControl: false
+            });
+            L.control.zoom({ position: 'bottomright' }).addTo(previewMap);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, detectRetina: true }).addTo(previewMap);
+
+            fetch('/nyc_borough_boundaries.geojson').then(r => r.json()).then(geojson => {
+                geojson.features.forEach(f => {
+                    f.properties.borough = f.properties.borough || f.properties.BoroName || f.properties.boroname;
+                });
+                L.geoJson(geojson, {
+                    style: (feature) => {
+                        const d = boroughs[feature.properties.borough];
+                        const rate = d ? d.observed_slow_rate_pct : 0;
+                        return {
+                            fillColor: rate >= 40 ? '#FF6B6B' : rate >= 20 ? '#FFC857' : '#00DFA0',
+                            weight: 3, opacity: 1, color: '#06120D', fillOpacity: 0.15
+                        };
+                    },
+                    onEachFeature: (feature, layer) => {
+                        layer.bindTooltip(feature.properties.borough, {
+                            permanent: true, direction: 'center', className: 'borough-label'
+                        });
+                    }
+                }).addTo(previewMap);
+            }).catch(() => {});
+
+            // A few markers for visual interest
+            apiFetch('/api/map-markers?limit=300').then(markers => {
+                markers.slice(0, 200).forEach(m => {
+                    if (m.latitude && m.longitude) {
+                        L.circleMarker([m.latitude, m.longitude], {
+                            radius: 5, fillColor: m.slow_48h ? '#FF6B6B' : '#00DFA0',
+                            fillOpacity: 0.9, stroke: true, color: '#06120D', weight: 1
+                        }).addTo(previewMap);
+                    }
+                });
+            }).catch(() => {});
+        }
+
+        function initPreviewChart(boroughs) {
+            const ctx = document.getElementById('preview-chart').getContext('2d');
+            const labels = Object.keys(boroughs);
+            const rates = labels.map(l => boroughs[l].observed_slow_rate_pct);
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: '48h Slow Rate (%)',
+                        data: rates,
+                        backgroundColor: rates.map(r => r >= 40 ? 'rgba(255,107,107,0.8)' : r >= 20 ? 'rgba(255,200,87,0.8)' : 'rgba(0,223,160,0.8)'),
+                        borderRadius: 6, barThickness: 18
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { min: 0, grid: { color: 'rgba(180,255,220,0.08)' }, ticks: { color: 'rgba(243,248,245,0.5)', font: { size: 10 } } },
+                        y: { grid: { display: false }, ticks: { color: 'rgba(243,248,245,0.7)', font: { size: 11, family: "'Manrope',sans-serif" } } }
+                    }
+                }
+            });
+        }
+
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>

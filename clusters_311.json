@@ -1,0 +1,58 @@
+{
+  "comparison": {
+    "K=2": {
+      "KMeans": {
+        "silhouette": 0.327
+      },
+      "Hierarchical": {
+        "silhouette": 0.318
+      }
+    },
+    "K=3": {
+      "KMeans": {
+        "silhouette": 0.277
+      },
+      "Hierarchical": {
+        "silhouette": 0.251
+      }
+    },
+    "K=4": {
+      "KMeans": {
+        "silhouette": 0.301
+      },
+      "Hierarchical": {
+        "silhouette": 0.266
+      }
+    },
+    "K=5": {
+      "KMeans": {
+        "silhouette": 0.296
+      },
+      "Hierarchical": {
+        "silhouette": 0.232
+      }
+    }
+  },
+  "profiles": {
+    "Profile_0": {
+      "cluster_id": 0,
+      "count": 1176,
+      "avg_volume": 19.6,
+      "avg_slow_rate": 0.649,
+      "top_types": {
+        "UNSANITARY CONDITION": 102,
+        "Street Condition": 78
+      }
+    },
+    "Profile_1": {
+      "cluster_id": 1,
+      "count": 740,
+      "avg_volume": 67.4,
+      "avg_slow_rate": 0.094,
+      "top_types": {
+        "Noise - Residential": 151,
+        "Illegal Parking": 151
+      }
+    }
+  }
+}

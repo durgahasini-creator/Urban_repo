@@ -1,0 +1,1531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>URBAN RISK DESK — DETAILED ANALYTICS</title>
+
+    <link rel="stylesheet" href="lib/leaflet.css" />
+    <link rel="stylesheet" href="lib/MarkerCluster.css" />
+    <link rel="stylesheet" href="lib/MarkerCluster.Default.css" />
+    <link rel="stylesheet" href="ze-beyond.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600;700&family=Oswald:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* ============================================================
+           CRITICAL LAYOUT FIX: ze-beyond.css sets body { display:flex }
+           for the old left sidebar. We need a vertical stack so the
+           top-nav sits ABOVE the main content, full width.
+           ============================================================ */
+        body {
+            display: block !important;
+            background: #000000 !important;
+            flex-direction: column !important;
+        }
+
+        .main-content {
+            width: 100% !important;
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 48px 64px 96px 64px !important;
+            flex: none !important;
+            overflow-y: visible !important;
+        }
+
+        /* Top Navigation Styles */
+        .top-nav {
+            width: 100%;
+            background: #000000 !important;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            border-bottom: 1px solid var(--zg-border);
+            box-shadow:
+                0 0 20px rgba(16, 185, 129, 0.08),
+                0 4px 20px rgba(0, 0, 0, 0.8);
+        }
+
+        .nav-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px 40px;
+            gap: 24px;
+        }
+
+        .nav-logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+            color: var(--zg-text);
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 1.5rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 8px;
+            flex: 1;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            text-decoration: none;
+            color: var(--zg-text-soft);
+            font-family: 'Oswald', sans-serif;
+            font-size: 0.75rem;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            border-radius: var(--zg-radius-sm);
+            transition: all 0.3s ease;
+            border: 1px solid transparent;
+        }
+
+        .nav-link:hover {
+            background: var(--zg-panel);
+            border-color: var(--zg-border-soft);
+            color: var(--zg-text);
+        }
+
+        .nav-link.active {
+            background: var(--zg-accent);
+            color: var(--zg-bg);
+            border-color: var(--zg-accent);
+        }
+
+        .btn-nav-back {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 20px;
+            background: var(--zg-accent);
+            color: var(--zg-bg);
+            border: 1px solid var(--zg-accent);
+            border-radius: var(--zg-radius-sm);
+            font-family: 'Oswald', sans-serif;
+            font-size: 0.75rem;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+
+        .btn-nav-back:hover {
+            background: var(--zg-accent-hover);
+            box-shadow: var(--zg-shadow);
+        }
+
+        @media (max-width: 1024px) {
+            .nav-container {
+                flex-direction: column;
+                align-items: stretch;
+                padding: 16px 24px;
+            }
+
+            .nav-logo {
+                justify-content: center;
+            }
+
+            .nav-links {
+                flex-direction: row;
+                justify-content: center;
+            }
+
+            .btn-nav-back {
+                justify-content: center;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .nav-links {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .nav-link {
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bg-geometry"></div>
+
+    <!-- TOP NAVIGATION -->
+    <nav class="top-nav" role="navigation" aria-label="Main navigation">
+        <div class="nav-container">
+            <a href="/" class="nav-logo" aria-label="Urban Risk Desk Home">
+                <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="32" height="32" rx="8" fill="var(--zg-accent)"/>
+                    <path d="M8 16L14 22L24 10" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span>URBAN RISK DESK</span>
+            </a>
+
+            <div class="nav-links" role="menubar">
+                <a href="#" class="nav-link" data-view="map" role="menuitem">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon>
+                        <line x1="9" y1="3" x2="9" y2="21"></line>
+                    </svg>
+                    Geographic Map
+                </a>
+                <a href="#" class="nav-link" data-view="priority" role="menuitem">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="9" cy="7" r="4"></circle>
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                    </svg>
+                    Priority Board
+                </a>
+                <a href="#" class="nav-link" data-view="triage" role="menuitem">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                        <polyline points="10 9 9 9 8 9"></polyline>
+                    </svg>
+                    Triage Queue
+                </a>
+                <a href="#" class="nav-link" data-view="analytics" role="menuitem">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="20" x2="18" y2="10"></line>
+                        <line x1="12" y1="20" x2="12" y2="4"></line>
+                        <line x1="6" y1="20" x2="6" y2="14"></line>
+                    </svg>
+                    Model Analytics
+                </a>
+                <a href="#" class="nav-link" data-view="clusters" role="menuitem">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="18" cy="6" r="3"></circle>
+                        <circle cx="6" cy="18" r="3"></circle>
+                        <circle cx="12" cy="12" r="3"></circle>
+                        <line x1="18" y1="9" x2="15" y2="12"></line>
+                        <line x1="9" y1="15" x2="6" y2="18"></line>
+                        <line x1="15" y1="9" x2="12" y2="12"></line>
+                        <line x1="9" y1="9" x2="12" y2="6"></line>
+                    </svg>
+                    Complaint Clusters
+                </a>
+                <a href="#" class="nav-link" data-view="simulator" role="menuitem">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+                        <path d="M8 21h8"></path>
+                        <path d="M12 17v4"></path>
+                    </svg>
+                    What-If Simulator
+                </a>
+            </div>
+
+            <a href="/" class="btn btn-nav-back" role="button">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M19 12H5"></path>
+                    <path d="M12 19l-7-7 7-7"></path>
+                </svg>
+                Back to Home
+            </a>
+        </div>
+    </nav>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+        <div class="loader-overlay" id="loader">
+            <div class="spinner"></div>
+            <p>Loading Detailed Analytics</p>
+        </div>
+
+        <!-- HEADER -->
+        <header class="header">
+            <div class="header-title">
+                <h1 id="detail-view-title">GEOGRAPHIC RISK MAP</h1>
+                <p id="detail-view-subtitle">Interactive NYC borough boundaries with risk visualization.</p>
+            </div>
+            <div class="header-actions">
+                <button class="btn btn-primary" onclick="exportDetailedReport()">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="7 10 12 15 17 10"></polyline>
+                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                    </svg>
+                    Export Report
+                </button>
+            </div>
+        </header>
+
+        <!-- MAP VIEW -->
+        <section id="map" class="view-section active">
+            <div class="breadcrumb" id="map-breadcrumb">
+                <span class="active">NEW YORK CITY</span>
+            </div>
+
+            <div class="map-container">
+                <div id="leaflet-map"></div>
+
+                <div id="borough-info-panel" class="info-panel" style="display: none;">
+                    <!-- Content injected by JS -->
+                </div>
+            </div>
+
+            <div style="margin-top: 24px; display: grid; grid-template-columns: 1fr 320px; gap: 24px;">
+                <div class="card">
+                    <h3 class="card-title" style="margin-bottom: 16px;">Map Controls</h3>
+                    <div class="map-controls">
+                        <button class="btn btn-outline" id="btn-reset-map">Reset City View</button>
+                        <button class="btn btn-outline" id="btn-toggle-markers">Toggle Markers</button>
+                        <button class="btn btn-outline" id="btn-toggle-heatmap">Toggle Heatmap</button>
+                    </div>
+                </div>
+                <div class="card" style="margin-bottom: 0;">
+                    <h3 class="card-title" style="margin-bottom: 16px;">Legend</h3>
+                    <div id="map-legend-ui" class="legend"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PRIORITY VIEW -->
+        <section id="priority" class="view-section">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">ZIP-Code Priority Rankings</h3>
+                    <input type="text" id="priority-search" placeholder="Search ZIP or Category...">
+                </div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Priority</th>
+                                <th>Borough</th>
+                                <th>ZIP Code</th>
+                                <th>Complaint Type</th>
+                                <th>Volume</th>
+                                <th>Predicted Risk</th>
+                                <th>Impact</th>
+                                <th>Priority Score</th>
+                            </tr>
+                        </thead>
+                        <tbody id="priority-table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- TRIAGE VIEW -->
+        <section id="triage" class="view-section">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Active Complaint Triage Queue</h3>
+                    <div class="filter-row">
+                        <input type="text" id="triage-search" placeholder="Search complaint type, ZIP, borough..." style="width: 240px;">
+                        <select id="triage-borough"><option value="">All Boroughs</option><option value="Manhattan">Manhattan</option><option value="Brooklyn">Brooklyn</option><option value="Queens">Queens</option><option value="Bronx">Bronx</option><option value="Staten Island">Staten Island</option></select>
+                        <select id="triage-status"><option value="">All Statuses</option><option value="OPEN">Open</option><option value="IN PROGRESS">In Progress</option><option value="ASSIGNED">Assigned</option><option value="PENDING">Pending</option><option value="CLOSED">Closed</option></select>
+                        <select id="triage-sort"><option value="created_desc">Newest First</option><option value="created_asc">Oldest First</option><option value="slow_desc">Highest Risk First</option><option value="slow_asc">Lowest Risk First</option></select>
+                    </div>
+                </div>
+                <div class="table-container" style="max-height: 600px; overflow-y: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width: 50px;">#</th>
+                                <th>ID</th>
+                                <th>Type</th>
+                                <th>Borough</th>
+                                <th>ZIP</th>
+                                <th>Status</th>
+                                <th>Risk</th>
+                                <th>Created</th>
+                                <th>Agency</th>
+                            </tr>
+                        </thead>
+                        <tbody id="triage-table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ANALYTICS VIEW -->
+        <section id="analytics" class="view-section">
+            <div class="dashboard-grid">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Model Performance Comparison</h3>
+                    </div>
+                    <canvas id="metrics-chart" height="340"></canvas>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Metric Scorecards</h3>
+                    </div>
+                    <div id="metrics-scorecards" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;"></div>
+                </div>
+            </div>
+
+            <div class="card full-width" style="margin-top: 24px;">
+                <div class="card-header">
+                    <h3 class="card-title">Model Selection Rationale</h3>
+                </div>
+                <div id="model-rationale"></div>
+            </div>
+        </section>
+
+        <!-- CLUSTERS VIEW -->
+        <section id="clusters" class="view-section">
+            <div class="dashboard-grid">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Cluster Overview</h3>
+                    </div>
+                    <canvas id="cluster-size-chart" height="280"></canvas>
+                    <div id="cluster-summary" style="margin-top: 24px;"></div>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Daypart Distribution</h3>
+                    </div>
+                    <canvas id="cluster-daypart-chart" height="280"></canvas>
+                </div>
+            </div>
+
+            <div class="card full-width" style="margin-top: 24px;">
+                <div class="card-header">
+                    <h3 class="card-title">Cluster Profiles</h3>
+                </div>
+                <div id="cluster-profiles"></div>
+            </div>
+
+            <div class="card full-width" style="margin-top: 24px;">
+                <div class="card-header">
+                    <h3 class="card-title">Model Selection & Stability</h3>
+                </div>
+                <div id="cluster-meta"></div>
+            </div>
+        </section>
+
+        <!-- SIMULATOR VIEW -->
+        <section id="simulator" class="view-section">
+            <div class="dashboard-grid">
+                <div class="control-panel">
+                    <h3 class="card-title" style="margin-bottom: 24px;">Scenario Configuration</h3>
+
+                    <div class="control-group">
+                        <label>Scenario Name</label>
+                        <input type="text" id="sim-name" value="Standard Winter Allocation">
+                    </div>
+
+                    <div class="control-group">
+                        <label>Available Response Crews</label>
+                        <div class="slider-container">
+                            <input type="range" id="crews-slider" min="10" max="1000" value="150">
+                            <span class="slider-val" id="crews-val">150</span>
+                        </div>
+                    </div>
+
+                    <div style="margin: 32px 0 16px 0; padding-bottom: 8px; border-bottom: 1px solid var(--zg-border-soft);">
+                        <span style="font-family: 'Oswald', sans-serif; font-size: 0.7rem; letter-spacing: 3px; text-transform: uppercase; color: var(--zg-text-soft);">Priority Weights</span>
+                    </div>
+
+                    <div class="control-group">
+                        <label>Heating & Hot Water</label>
+                        <div class="slider-container">
+                            <input type="range" id="weight-heat" min="0" max="300" value="100">
+                            <span class="slider-val" id="heat-val">100</span>
+                        </div>
+                    </div>
+
+                    <div class="control-group">
+                        <label>Street Conditions</label>
+                        <div class="slider-container">
+                            <input type="range" id="weight-street" min="0" max="300" value="80">
+                            <span class="slider-val" id="street-val">80</span>
+                        </div>
+                    </div>
+
+                    <div class="control-group">
+                        <label>Noise Complaints</label>
+                        <div class="slider-container">
+                            <input type="range" id="weight-noise" min="0" max="300" value="50">
+                            <span class="slider-val" id="noise-val">50</span>
+                        </div>
+                    </div>
+
+                    <button class="btn btn-primary" style="width: 100%; margin-top: 24px;" id="btn-run-sim">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                        </svg>
+                        Run What-If Simulation
+                    </button>
+
+                    <button class="btn btn-outline" style="width: 100%; margin-top: 12px;" id="btn-save-scenario">Save Scenario</button>
+                </div>
+
+                <div style="display: flex; flex-direction: column; gap: 24px;">
+                    <div class="card">
+                        <h3 class="card-title" style="margin-bottom: 20px;">Resource Allocation Strategy</h3>
+                        <div id="sim-results-summary" style="margin-bottom: 24px;"></div>
+                        <canvas id="sim-chart" height="280"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card full-width" style="margin-top: 24px;">
+                <div class="card-header">
+                    <h3 class="card-title">Detailed Allocation Result</h3>
+                </div>
+                <div class="table-container" style="max-height: 400px; overflow-y: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ZIP Code</th>
+                                <th>Complaint Type</th>
+                                <th>Priority Score</th>
+                                <th>Allocated Crews</th>
+                                <th>% of Resources</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sim-table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="lib/leaflet.js"></script>
+    <script src="lib/leaflet.markercluster.js"></script>
+    <script src="lib/leaflet-heat.js"></script>
+    <script src="lib/chart.js"></script>
+
+    <script>
+        // API Base
+        const API_BASE = (location.hostname === '127.0.0.1' || location.hostname === 'localhost')
+            ? 'http://127.0.0.1:8000'
+            : `${location.protocol}//${location.host}`;
+
+        const state = {
+            activeView: 'map',
+            boroughData: null,
+            map: null,
+            boroughLayers: {},
+            selectedBorough: null,
+            mapMarkers: [],
+            markerCluster: null,
+            heatLayer: null,
+            priorityData: [],
+            metrics: null,
+            clusters: null,
+            triageData: [],
+            triageFiltered: [],
+            charts: {}
+        };
+
+        async function apiFetch(path, options = {}) {
+            return fetch(API_BASE + path, options);
+        }
+
+        // Chart.js cannot resolve CSS custom properties directly, so resolve ze-beyond tokens once.
+        function zgColor(token, alpha = 1) {
+            const raw = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
+            if (alpha === 1) return raw;
+            if (raw.startsWith('#')) {
+                const hex = raw.length === 4
+                    ? raw.slice(1).split('').map(c => c + c).join('')
+                    : raw.slice(1);
+                const [r, g, b] = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16));
+                return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+            }
+            if (raw.startsWith('rgb')) {
+                return raw.replace(/^rgba?\(([^)]+)\)$/, (m, body) => {
+                    const parts = body.split(',').map(s => s.trim()).slice(0, 3);
+                    return `rgba(${parts.join(', ')}, ${alpha})`;
+                });
+            }
+            return raw;
+        }
+
+        const PAL = {
+            get accent() { return zgColor('--zg-accent'); },
+            get accentSoft() { return zgColor('--zg-accent', 0.2); },
+            get accentMid() { return zgColor('--zg-accent', 0.7); },
+            get hover() { return zgColor('--zg-accent-hover'); },
+            get text() { return zgColor('--zg-text-soft'); },
+            get muted() { return zgColor('--zg-text-muted'); },
+            get border() { return zgColor('--zg-border-soft'); },
+            get grid() { return zgColor('--zg-border', 0.25); }
+        };
+
+        // UI HELPERS
+        function showView(viewId) {
+            document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-link').forEach(i => i.classList.remove('active'));
+
+            const targetView = document.getElementById(viewId);
+            const targetNavItem = document.querySelector(`.nav-link[data-view="${viewId}"]`);
+
+            if (targetView && targetNavItem) {
+                targetView.classList.add('active');
+                targetNavItem.classList.add('active');
+                state.activeView = viewId;
+
+                const titles = {
+                    'map': ['GEOGRAPHIC RISK MAP', 'Interactive NYC borough boundaries with risk visualization.'],
+                    'priority': ['RESOURCE PRIORITY BOARD', 'ML-driven resource allocation rankings based on risk and volume.'],
+                    'triage': ['COMPLAINT TRIAGE', 'Supervisor-level queue management and risk intervention.'],
+                    'analytics': ['MODEL ANALYTICS', 'Performance metrics, drift monitoring and feature importance.'],
+                    'clusters': ['COMPLAINT CLUSTERS', 'Discovery of recurring urban risk profiles.'],
+                    'simulator': ['WHAT-IF SIMULATOR', 'Explore alternative resource allocation strategies.']
+                };
+
+                document.getElementById('detail-view-title').innerText = titles[viewId][0];
+                document.getElementById('detail-view-subtitle').innerText = titles[viewId][1];
+
+                if (viewId === 'map') {
+                    if (!state.map) initMap();
+                    else setTimeout(() => state.map.invalidateSize(), 100);
+                } else if (viewId === 'priority') {
+                    loadPriorityBoard();
+                } else if (viewId === 'analytics') {
+                    loadAnalytics();
+                } else if (viewId === 'clusters') {
+                    loadClusters();
+                } else if (viewId === 'triage') {
+                    loadTriage();
+                }
+
+                requestAnimationFrame(() => observeReveals(targetView));
+            }
+        }
+
+        // Scroll reveal observer
+        function observeReveals(container = document) {
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('visible');
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+
+            container.querySelectorAll('.reveal:not(.visible)').forEach(el => observer.observe(el));
+        }
+
+        // Counter animation
+        function animateCounter(el, target, suffix = '', duration = 1200) {
+            const start = 0;
+            const isFloat = target % 1 !== 0;
+            const startTime = performance.now();
+            function step(now) {
+                const progress = Math.min((now - startTime) / duration, 1);
+                const eased = 1 - Math.pow(1 - progress, 3);
+                const current = start + (target - start) * eased;
+                el.textContent = (isFloat ? current.toFixed(1) : Math.floor(current).toLocaleString()) + suffix;
+                if (progress < 1) requestAnimationFrame(step);
+            }
+            requestAnimationFrame(step);
+        }
+
+        // INITIALIZATION
+        async function init() {
+            try {
+                const overviewRes = await apiFetch('/api/overview');
+                const overviewData = await overviewRes.json();
+
+                const boroRes = await apiFetch('/api/borough-summary');
+                const boroData = await boroRes.json();
+                state.boroughData = boroData.boroughs;
+
+                setupEventListeners();
+
+                if (state.activeView === 'map') {
+                    initMap();
+                }
+
+                setTimeout(() => {
+                    document.getElementById('loader').classList.add('hidden');
+                    setTimeout(() => document.getElementById('loader').style.display = 'none', 500);
+                    observeReveals();
+                }, 800);
+
+            } catch (error) {
+                console.error("Details page initialization failed:", error);
+            }
+        }
+
+        function setupEventListeners() {
+            document.querySelectorAll('.nav-link').forEach(item => {
+                item.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    showView(item.getAttribute('data-view'));
+                });
+            });
+
+            ['crews-slider', 'weight-heat', 'weight-street', 'weight-noise'].forEach(id => {
+                const el = document.getElementById(id);
+                el.addEventListener('input', (e) => {
+                    const valId = id.includes('slider') ? 'crews-val' : id.replace('weight-', '') + '-val';
+                    document.getElementById(valId).innerText = e.target.value;
+                });
+            });
+
+            document.getElementById('btn-run-sim').addEventListener('click', runSimulation);
+            document.getElementById('btn-save-scenario').addEventListener('click', saveScenario);
+            document.getElementById('btn-reset-map')?.addEventListener('click', resetMap);
+            document.getElementById('btn-toggle-markers')?.addEventListener('click', toggleMarkers);
+            document.getElementById('btn-toggle-heatmap')?.addEventListener('click', toggleHeatmap);
+
+            ['triage-search', 'triage-borough', 'triage-status', 'triage-sort'].forEach(id => {
+                document.getElementById(id)?.addEventListener('input', renderTriageTable);
+                document.getElementById(id)?.addEventListener('change', renderTriageTable);
+            });
+
+            // Priority search
+            document.getElementById('priority-search')?.addEventListener('input', renderPriorityTable);
+        }
+
+        // MAP
+        async function initMap() {
+            state.map = L.map('leaflet-map', {
+                center: [40.7128, -74.0060],
+                zoom: 11,
+                zoomControl: false
+            });
+
+            delete L.Icon.Default.prototype._getIconUrl;
+            L.Icon.Default.mergeOptions({
+                iconRetinaUrl: 'lib/images/marker-icon-2x.png',
+                iconUrl: 'lib/images/marker-icon.png',
+                shadowUrl: 'lib/images/marker-shadow.png'
+            });
+
+            L.control.zoom({ position: 'bottomleft' }).addTo(state.map);
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; OpenStreetMap contributors',
+                maxZoom: 19
+            }).addTo(state.map);
+
+            try {
+                const geoRes = await fetch('https://services5.arcgis.com/GfwWNkhOj9bNBqoJ/ArcGIS/rest/services/NYC_Borough_Boundary/FeatureServer/0/query?where=1%3D1&outFields=BoroName%2CBoroCode&outSR=4326&f=geojson');
+                const geojson = await geoRes.json();
+                // Official NYC DCP boundary service uses BoroName; normalize for dashboard code.
+                geojson.features.forEach(feature => {
+                    feature.properties.borough = feature.properties.borough || feature.properties.BoroName || feature.properties.boroname;
+                });
+
+                L.geoJson(geojson, {
+                    style: (feature) => {
+                        const boro = feature.properties.borough;
+                        const data = state.boroughData[boro];
+                        const rate = data ? data.observed_slow_rate_pct : 0;
+
+                        return {
+                            fillColor: rate >= 40 ? '#f59e0b' : rate >= 20 ? 'var(--zg-accent)' : 'var(--zg-text-muted)',
+                            weight: 4,
+                            opacity: 1,
+                            color: 'var(--zg-text-soft)',
+                            fillOpacity: 0.25
+                        };
+                    },
+                    onEachFeature: (feature, layer) => {
+                        const boro = feature.properties.borough;
+                        state.boroughLayers[boro] = layer;
+
+                        layer.bindTooltip(boro, {
+                            permanent: true,
+                            direction: 'center',
+                            className: 'borough-label',
+                            offset: [0, 0]
+                        });
+
+                        layer.on({
+                            mouseover: (e) => highlightBorough(e.target, boro),
+                            mouseout: (e) => resetBoroughStyle(e.target, boro),
+                            click: (e) => selectBorough(e.target, boro)
+                        });
+                    }
+                }).addTo(state.map);
+
+                loadMapMarkers();
+                updateLegend();
+
+            } catch (error) {
+                console.error("Map init failed:", error);
+            }
+        }
+
+        function highlightBorough(layer, boro) {
+            if (state.selectedBorough && state.selectedBorough !== boro) return;
+
+            layer.setStyle({
+                weight: 3,
+                color: 'var(--zg-accent)',
+                fillOpacity: 0.45
+            });
+
+            updateInfoPanel(boro);
+        }
+
+        function resetBoroughStyle(layer, boro) {
+            if (state.selectedBorough === boro) return;
+
+            const data = state.boroughData[boro];
+            const rate = data ? data.observed_slow_rate_pct : 0;
+
+            layer.setStyle({
+                weight: 3,
+                color: 'rgba(242,235,221,0.3)',
+                fillOpacity: 0.25
+            });
+
+            if (!state.selectedBorough) {
+                document.getElementById('borough-info-panel').style.display = 'none';
+            } else {
+                updateInfoPanel(state.selectedBorough);
+            }
+        }
+
+        function selectBorough(layer, boro) {
+            if (state.selectedBorough === boro) {
+                resetMap();
+                return;
+            }
+
+            state.selectedBorough = boro;
+            state.map.fitBounds(layer.getBounds(), { padding: [50, 50] });
+
+            Object.keys(state.boroughLayers).forEach(name => {
+                const l = state.boroughLayers[name];
+                if (name === boro) {
+                    l.setStyle({ weight: 4, color: 'var(--zg-accent)', fillOpacity: 0.55 });
+                } else {
+                    l.setStyle({ weight: 1, color: 'rgba(242,235,221,0.1)', fillOpacity: 0.08 });
+                }
+            });
+
+            updateInfoPanel(boro, true);
+            updateBreadcrumb(boro);
+        }
+
+        function resetMap() {
+            state.selectedBorough = null;
+            state.map.setView([40.7128, -74.0060], 11);
+
+            Object.keys(state.boroughLayers).forEach(name => {
+                const l = state.boroughLayers[name];
+                const data = state.boroughData[name];
+                const rate = data ? data.observed_slow_rate_pct : 0;
+
+                l.setStyle({
+                    fillColor: rate >= 40 ? '#f59e0b' : rate >= 20 ? 'var(--zg-accent)' : 'var(--zg-text-muted)',
+                    weight: 4,
+                    color: 'var(--zg-text-soft)',
+                    fillOpacity: 0.25
+                });
+            });
+
+            document.getElementById('borough-info-panel').style.display = 'none';
+            updateBreadcrumb(null);
+        }
+
+        function updateInfoPanel(boro, isSelected = false) {
+            const panel = document.getElementById('borough-info-panel');
+            const data = state.boroughData[boro];
+            if (!data) return;
+
+            panel.style.display = 'block';
+
+            const riskColor = data.observed_slow_rate_pct >= 40 ? 'high' : data.observed_slow_rate_pct >= 20 ? 'medium' : 'low';
+            const riskLabel = data.observed_slow_rate_pct >= 40 ? 'HIGH' : data.observed_slow_rate_pct >= 20 ? 'MODERATE' : 'LOW';
+
+            panel.innerHTML = `
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <h3 style="font-family: 'Bebas Neue'; font-size: 1.5rem; letter-spacing: 1px; color: var(--zg-accent);">${boro.toUpperCase()}</h3>
+                    <span class="risk-badge ${riskColor}">${riskLabel} RISK</span>
+                </div>
+
+                <div class="stat-row">
+                    <div><div class="stat-label">Total Complaints</div><div class="stat-value">${data.total_complaints.toLocaleString()}</div></div>
+                    <div><div class="stat-label">Slow Rate</div><div class="stat-value" style="color: ${riskColor === 'high' ? 'var(--zg-accent)' : riskColor === 'medium' ? 'var(--zg-accent-hover)' : 'var(--zg-text-soft)'}">${data.observed_slow_rate_pct}%</div></div>
+                </div>
+
+                <div style="margin-bottom: 20px;">
+                    <div class="stat-label">Frequent Category</div>
+                    <div style="font-family: 'Oswald'; font-size: 0.9rem; font-weight: 500; color: var(--zg-text);">${data.most_frequent_complaint_type}</div>
+                </div>
+
+                <div>
+                    <div class="stat-label">Top ZIP Codes</div>
+                    <div style="display: flex; flex-direction: column; gap: 8px;">
+                        ${data.top_zip_codes.map(z => `
+                            <div style="display: flex; justify-content: space-between; font-size: 0.85rem; font-family: 'Oswald';">
+                                <span>${z.zip}</span>
+                                <span style="color: var(--zg-text-muted);">${z.volume} reports</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+
+                ${isSelected ? `
+                    <button class="btn btn-outline" style="width: 100%; margin-top: 20px; font-size: 0.7rem;" onclick="resetMap()">Back to City View</button>
+                ` : ''}
+            `;
+        }
+
+        function updateBreadcrumb(boro) {
+            const bc = document.getElementById('map-breadcrumb');
+            if (!boro) {
+                bc.innerHTML = '<span class="active">NEW YORK CITY</span>';
+            } else {
+                bc.innerHTML = `<span>NEW YORK CITY</span> <span class="sep">/</span> <span class="active">${boro.toUpperCase()}</span>`;
+            }
+        }
+
+        async function loadMapMarkers() {
+            try {
+                const res = await apiFetch('/api/map-markers?limit=2000');
+                const data = await res.json();
+
+                state.mapMarkers = data;
+
+                if (state.markerCluster) state.map.removeLayer(state.markerCluster);
+
+                state.markerCluster = L.markerClusterGroup({
+                    showCoverageOnHover: false,
+                    maxClusterRadius: 50,
+                    iconCreateFunction: (cluster) => {
+                        const count = cluster.getChildCount();
+                        return L.divIcon({
+                            html: `<div style="background: var(--zg-accent); width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #ffffff; font-weight: 700; font-size: 0.8rem; font-family: 'Bebas Neue'; border: 2px solid var(--zg-border-soft);">${count}</div>`,
+                            className: 'custom-cluster',
+                            iconSize: L.point(32, 32)
+                        });
+                    }
+                });
+
+                data.forEach(m => {
+                    if (m.latitude && m.longitude) {
+                        const marker = L.circleMarker([m.latitude, m.longitude], {
+                            radius: 4,
+                            fillColor: m.slow_48h ? 'var(--zg-accent)' : 'var(--zg-text-soft)',
+                            fillOpacity: 0.8,
+                            stroke: false
+                        });
+                        marker.bindPopup(`
+                            <div style="font-family: Inter; font-size: 0.8rem; color: var(--zg-text);">
+                                <strong style="color: var(--zg-accent);">${m.complaint_type}</strong><br>
+                                <span style="color: var(--zg-text-muted);">ID: ${m.unique_key}</span><br>
+                                <span style="color: var(--zg-text-muted);">Borough: ${m.borough}</span>
+                            </div>
+                        `);
+                        state.markerCluster.addLayer(marker);
+                    }
+                });
+
+                state.map.addLayer(state.markerCluster);
+            } catch (err) {
+                console.error("Markers failed", err);
+            }
+        }
+
+        function updateLegend() {
+            const legend = document.getElementById('map-legend-ui');
+            legend.innerHTML = `
+                <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
+                    <i style="background: var(--zg-accent);"></i> <span style="font-family: 'Oswald'; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px;">High Risk (40%+)</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
+                    <i style="background: var(--zg-accent-hover);"></i> <span style="font-family: 'Oswald'; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px;">Moderate Risk (20-40%)</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
+                    <i style="background: var(--zg-text-muted);"></i> <span style="font-family: 'Oswald'; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px;">Low Risk (0-20%)</span>
+                </div>
+                <div style="margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--zg-border-soft); font-family: 'Oswald'; font-size: 0.65rem; letter-spacing: 1px; text-transform: uppercase; color: var(--zg-text-muted);">
+                    Based on observed 48h resolution delay
+                </div>
+            `;
+        }
+
+        // MAP CONTROLS
+        function toggleMarkers() {
+            if (!state.map || !state.markerCluster) return;
+            const btn = document.getElementById('btn-toggle-markers');
+            if (state.map.hasLayer(state.markerCluster)) {
+                state.map.removeLayer(state.markerCluster);
+                btn.innerText = 'Show Markers';
+                btn.style.borderColor = 'var(--zg-accent-hover)';
+                btn.style.color = 'var(--zg-accent-hover)';
+            } else {
+                state.map.addLayer(state.markerCluster);
+                btn.innerText = 'Toggle Markers';
+                btn.style.borderColor = '';
+                btn.style.color = '';
+            }
+        }
+
+        function toggleHeatmap() {
+            if (!state.map) return;
+            const btn = document.getElementById('btn-toggle-heatmap');
+
+            if (!state.heatLayer) {
+                const heatPoints = state.mapMarkers
+                    .filter(m => m.latitude && m.longitude)
+                    .map(m => [m.latitude, m.longitude, m.slow_48h ? 1.0 : 0.5]);
+
+                state.heatLayer = L.heatLayer(heatPoints, {
+                    radius: 25,
+                    maxZoom: 15,
+                    gradient: { 0.2: 'var(--zg-text-soft)', 0.5: 'var(--zg-accent-hover)', 1.0: 'var(--zg-accent)' },
+                    max: 1.0,
+                    blur: 20
+                });
+            }
+
+            if (state.map.hasLayer(state.heatLayer)) {
+                state.map.removeLayer(state.heatLayer);
+                btn.innerText = 'Toggle Heatmap';
+                btn.style.borderColor = '';
+                btn.style.color = '';
+            } else {
+                state.map.addLayer(state.heatLayer);
+                btn.innerText = 'Hide Heatmap';
+                btn.style.borderColor = 'var(--zg-accent)';
+                btn.style.color = 'var(--zg-accent)';
+            }
+        }
+
+        // PRIORITY
+        async function loadPriorityBoard() {
+            try {
+                const res = await apiFetch('/api/priority?limit=50');
+                const data = await res.json();
+                state.priorityData = data;
+
+                renderPriorityTable();
+            } catch (err) {
+                console.error("Priority load failed", err);
+            }
+        }
+
+        function renderPriorityTable() {
+            const search = document.getElementById('priority-search').value.toLowerCase();
+            const tbody = document.getElementById('priority-table-body');
+
+            // Original rank = position in the FULL sorted list, so searching
+            // ZIP 10032 shows its true priority number, not #1.
+            const originalRank = new Map(state.priorityData.map((item, i) => [item, i + 1]));
+
+            const filtered = state.priorityData.filter(item => {
+                if (!search) return true;
+                return (item.zip && item.zip.toLowerCase().includes(search)) ||
+                       (item.pt && item.pt.toLowerCase().includes(search)) ||
+                       (item.borough && item.borough.toLowerCase().includes(search));
+            });
+
+            tbody.innerHTML = filtered.map((item) => {
+                const rank = originalRank.get(item) || 1;
+                const risk = item.avg_risk || 0;
+                const badgeClass = risk >= 0.6 ? 'badge-high' : risk >= 0.4 ? 'badge-medium' : 'badge-low';
+
+                return `
+                    <tr>
+                        <td style="font-family: 'Bebas Neue'; font-size: 1.1rem; color: var(--zg-accent);">#${rank}</td>
+                        <td>${item.borough || 'N/A'}</td>
+                        <td style="font-family: 'Oswald'; font-weight: 500;">${item.zip}</td>
+                        <td style="font-weight: 500;">${item.pt}</td>
+                        <td>${item.volume.toLocaleString()}</td>
+                        <td><span class="badge ${badgeClass}">${(risk * 100).toFixed(1)}%</span></td>
+                        <td>${item.impact_weight.toFixed(1)}x</td>
+                        <td style="font-family: 'Bebas Neue'; font-size: 1.1rem; color: var(--zg-accent);">${item.adjusted_priority_score.toFixed(1)}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // SIMULATOR
+        async function runSimulation() {
+            const btn = document.getElementById('btn-run-sim');
+            btn.innerHTML = '<span style="display:inline-block;width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin 0.8s linear infinite;margin-right:8px;"></span>Calculating...';
+            btn.disabled = true;
+
+            const payload = {
+                crews_available: parseInt(document.getElementById('crews-slider').value),
+                heat_weight: parseFloat(document.getElementById('weight-heat').value),
+                street_weight: parseFloat(document.getElementById('weight-street').value),
+                noise_weight: parseFloat(document.getElementById('weight-noise').value)
+            };
+
+            try {
+                const res = await apiFetch('/api/simulate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await res.json();
+                renderSimResults(data);
+
+            } catch (err) {
+                console.error("Sim failed", err);
+                alert("Simulation engine unavailable.");
+            } finally {
+                btn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg> Run What-If Simulation';
+                btn.disabled = false;
+            }
+        }
+
+        async function saveScenario() {
+            const name = (document.getElementById('sim-name').value || 'Untitled Scenario').trim();
+            const payload = {
+                name,
+                crews_available: parseInt(document.getElementById('crews-slider').value),
+                heat_weight: parseFloat(document.getElementById('weight-heat').value),
+                street_weight: parseFloat(document.getElementById('weight-street').value),
+                noise_weight: parseFloat(document.getElementById('weight-noise').value)
+            };
+
+            const btn = document.getElementById('btn-save-scenario');
+            btn.disabled = true;
+            btn.innerHTML = '<span style="display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin 0.8s linear infinite;margin-right:8px;"></span>Saving...';
+
+            try {
+                const res = await apiFetch('/api/scenarios', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const saved = await res.json();
+                showToast(`Scenario "${name}" saved (id ${saved.id})`);
+            } catch (err) {
+                console.error("Scenario save failed", err);
+                alert("Could not save scenario.");
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Save Scenario';
+            }
+        }
+
+        function renderSimResults(data) {
+            const summary = document.getElementById('sim-results-summary');
+            summary.innerHTML = `
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                    <div style="background: var(--zg-panel); border: 2px solid var(--zg-border-soft); padding: 20px;">
+                        <div style="font-family: 'Oswald'; font-size: 0.65rem; letter-spacing: 2px; text-transform: uppercase; color: var(--zg-text-soft); margin-bottom: 8px;">Total Crews</div>
+                        <div style="font-family: 'Bebas Neue'; font-size: 2.5rem; color: var(--zg-text);">${data.crews_available}</div>
+                    </div>
+                    <div style="background: var(--zg-panel); border: 2px solid var(--zg-border-soft); padding: 20px;">
+                        <div style="font-family: 'Oswald'; font-size: 0.65rem; letter-spacing: 2px; text-transform: uppercase; color: var(--zg-text-soft); margin-bottom: 8px;">Target Coverage</div>
+                        <div style="font-family: 'Bebas Neue'; font-size: 2.5rem; color: var(--zg-text);">${data.allocations.length} Groups</div>
+                    </div>
+                </div>
+            `;
+
+            const tbody = document.getElementById('sim-table-body');
+            tbody.innerHTML = data.allocations.map(a => `
+                <tr>
+                    <td style="font-family: 'Oswald'; font-weight: 500;">${a.zip}</td>
+                    <td>${a.complaint_type}</td>
+                    <td>${a.priority_score.toFixed(1)}</td>
+                    <td style="font-family: 'Bebas Neue'; font-size: 1.2rem; color: var(--zg-accent);">${a.allocated_crews}</td>
+                    <td>${((a.allocated_crews / data.crews_available) * 100).toFixed(1)}%</td>
+                </tr>
+            `).join('');
+
+            const chartCtx = document.getElementById('sim-chart').getContext('2d');
+            if (state.charts.sim) state.charts.sim.destroy();
+
+            const types = {};
+            data.allocations.forEach(a => {
+                types[a.complaint_type] = (types[a.complaint_type] || 0) + a.allocated_crews;
+            });
+
+            state.charts.sim = new Chart(chartCtx, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(types),
+                    datasets: [{
+                        label: 'Allocated Crews',
+                        data: Object.values(types),
+                        backgroundColor: PAL.accent,
+                        borderRadius: 0
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { color: PAL.grid }, ticks: { color: PAL.text, font: { family: 'Inter' } } },
+                        y: { grid: { display: false }, ticks: { color: PAL.text, font: { family: 'Oswald', size: 11 } } }
+                    }
+                }
+            });
+        }
+
+        // ANALYTICS
+        async function loadAnalytics() {
+            try {
+                const res = await apiFetch('/api/metrics');
+                state.metrics = await res.json();
+                renderAnalytics();
+            } catch (err) {
+                console.error("Analytics load failed", err);
+            }
+        }
+
+        function renderAnalytics() {
+            const metrics = state.metrics;
+            if (!metrics) return;
+
+            const scorecardsEl = document.getElementById('metrics-scorecards');
+            const modelNames = Object.keys(metrics);
+            const metricKeys = ['PR_AUC', 'ROC_AUC', 'Brier', 'top20_precision'];
+            const metricLabels = ['PR-AUC', 'ROC-AUC', 'Brier Score', 'Top-20 Precision'];
+            const higherBetter = [true, true, false, true];
+
+            scorecardsEl.innerHTML = metricKeys.map((key, idx) => {
+                const values = modelNames.map(m => metrics[m][key]);
+                const bestIdx = higherBetter[idx]
+                    ? values.indexOf(Math.max(...values))
+                    : values.indexOf(Math.min(...values));
+
+                return `
+                    <div class="scorecard">
+                        <div class="scorecard-title">${metricLabels[idx]}</div>
+                        ${modelNames.map((m, i) => `
+                            <div class="scorecard-row">
+                                <span class="scorecard-model ${i === bestIdx ? 'best' : ''}">${m}${i === bestIdx ? ' ★' : ''}</span>
+                                <span class="scorecard-value">${metrics[m][key].toFixed(3)}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            }).join('');
+
+            const chartCtx = document.getElementById('metrics-chart').getContext('2d');
+            if (state.charts.metrics) state.charts.metrics.destroy();
+
+            state.charts.metrics = new Chart(chartCtx, {
+                type: 'radar',
+                data: {
+                    labels: ['PR-AUC', 'ROC-AUC', 'Brier (inv)', 'Top-20 Prec.'],
+                    datasets: modelNames.map((m, i) => ({
+                        label: m,
+                        data: [
+                            metrics[m].PR_AUC,
+                            metrics[m].ROC_AUC,
+                            1 - metrics[m].Brier,
+                            metrics[m].top20_precision
+                        ],
+                        backgroundColor: [PAL.accentSoft, PAL.accentSoft, PAL.accentSoft][i],
+                        borderColor: [PAL.accent, PAL.hover, PAL.text][i],
+                        borderWidth: 2,
+                        pointBackgroundColor: [PAL.accent, PAL.hover, PAL.text][i]
+                    }))
+                },
+                options: {
+                    scales: {
+                        r: {
+                            min: 0, max: 1,
+                            grid: { color: PAL.grid },
+                            angleLines: { color: PAL.grid },
+                            pointLabels: { color: PAL.text, font: { family: 'Oswald', size: 11 } },
+                            ticks: { display: false }
+                        }
+                    },
+                    plugins: { legend: { labels: { color: PAL.text, font: { family: 'Oswald' } } } }
+                }
+            });
+
+            const rationaleEl = document.getElementById('model-rationale');
+            rationaleEl.innerHTML = `
+                <p><strong>Best Overall: HistGradientBoosting</strong> achieves the highest ROC-AUC (0.626), best Brier score (0.277), and highest Top-20 Precision (0.568), making it the strongest candidate for production deployment.</p>
+                <p><strong>Trade-off Disclosed:</strong> While Agglomerative Ward K=2 shows marginally better internal separation (Silhouette 0.327 vs 0.325), the KMeans K=2 model is retained as the operational model because it supports <code>predict()</code> for assigning future ZIP/type groups to clusters — a critical requirement for operational use.</p>
+                <p><strong>Bootstrap Stability:</strong> The clustering solution shows high stability with mean ARI of 0.946 (σ=0.051) across 100 bootstrap replicates, indicating robust cluster assignments.</p>
+                <p style="margin-top: 12px; font-size: 0.85rem; color: var(--zg-accent);"><strong>Note:</strong> The delay prediction model (HistGradientBoosting) and complaint clustering (KMeans K=2) serve different purposes. The prediction model estimates 48-hour resolution risk; clustering discovers complaint timing/volume profiles.</p>
+            `;
+        }
+
+        // CLUSTERS
+        async function loadClusters() {
+            try {
+                const res = await apiFetch('/api/clusters');
+                state.clusters = await res.json();
+                renderClusters();
+            } catch (err) {
+                console.error("Clusters load failed", err);
+            }
+        }
+
+        function renderClusters() {
+            const data = state.clusters;
+            if (!data || !data.profiles) return;
+
+            const profiles = data.profiles;
+            const clusterIds = Object.keys(profiles);
+
+            const sizeCtx = document.getElementById('cluster-size-chart').getContext('2d');
+            if (state.charts.clusterSize) state.charts.clusterSize.destroy();
+
+            state.charts.clusterSize = new Chart(sizeCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: clusterIds.map(id => `Cluster ${id}`),
+                    datasets: [{
+                        data: clusterIds.map(id => profiles[id].group_count),
+                        backgroundColor: [PAL.accent, PAL.hover],
+                        borderWidth: 0,
+                        hoverOffset: 15
+                    }]
+                },
+                options: {
+                    plugins: { legend: { position: 'right', labels: { color: PAL.text, font: { family: 'Oswald' } } } },
+                    cutout: '60%'
+                }
+            });
+
+            const summaryEl = document.getElementById('cluster-summary');
+            summaryEl.innerHTML = clusterIds.map(id => {
+                const p = profiles[id];
+                return `
+                    <div class="cluster-profile-card reveal">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                            <h4 style="color: var(--zg-text);">Cluster ${id}</h4>
+                            <span style="font-family: 'Oswald'; font-size: 0.65rem; letter-spacing: 2px; text-transform: uppercase; padding: 6px 14px; border: 2px solid ${id === '0' ? 'var(--zg-accent)' : 'var(--zg-accent-hover)'}; color: ${id === '0' ? 'var(--zg-accent)' : 'var(--zg-accent-hover)'};">${p.group_count} ZIP×Type Groups</span>
+                        </div>
+                        <div class="cluster-stats">
+                            <div><span class="cluster-stat-label">Mean Volume</span><span class="cluster-stat-value">${p.mean_complaints_per_zip_type_group}</span></div>
+                            <div><span class="cluster-stat-label">Median Volume</span><span class="cluster-stat-value">${p.median_complaints_per_zip_type_group}</span></div>
+                            <div><span class="cluster-stat-label">Weekend Share</span><span class="cluster-stat-value">${(p.mean_weekend_share * 100).toFixed(1)}%</span></div>
+                            <div><span class="cluster-stat-label">Dominant Pattern</span><span class="cluster-stat-value" style="font-size: 1rem; color: ${id === '0' ? 'var(--zg-accent)' : 'var(--zg-accent-hover)'};">${id === '0' ? 'Morning/Afternoon' : 'Evening/Weekend'}</span></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const daypartCtx = document.getElementById('cluster-daypart-chart').getContext('2d');
+            if (state.charts.clusterDaypart) state.charts.clusterDaypart.destroy();
+
+            state.charts.clusterDaypart = new Chart(daypartCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Overnight', 'Morning', 'Afternoon', 'Evening'],
+                    datasets: clusterIds.map((id, i) => ({
+                        label: `Cluster ${id}`,
+                        data: [
+                            profiles[id].mean_daypart_shares.overnight,
+                            profiles[id].mean_daypart_shares.morning,
+                            profiles[id].mean_daypart_shares.afternoon,
+                            profiles[id].mean_daypart_shares.evening
+                        ],
+                        backgroundColor: i === 0 ? PAL.accentSoft : PAL.accentMid,
+                        borderColor: i === 0 ? PAL.accent : PAL.hover,
+                        borderWidth: 1
+                    }))
+                },
+                options: {
+                    plugins: { legend: { labels: { color: PAL.text, font: { family: 'Oswald' } } } },
+                    scales: {
+                        y: { grid: { color: PAL.grid }, ticks: { color: PAL.text, callback: v => (v * 100).toFixed(0) + '%' } },
+                        x: { grid: { display: false }, ticks: { color: PAL.text } }
+                    }
+                }
+            });
+
+            const profilesEl = document.getElementById('cluster-profiles');
+            profilesEl.innerHTML = clusterIds.map(id => {
+                const p = profiles[id];
+                const topTypes = Object.entries(p.top_complaint_types_by_volume)
+                    .sort((a, b) => b[1] - a[1])
+                    .slice(0, 5)
+                    .map(([type, vol]) => `<div style="display: flex; justify-content: space-between; padding: 6px 0; font-size: 0.85rem; border-bottom: 1px solid var(--zg-border-soft);"><span>${type}</span><span style="color: var(--zg-text-muted);">${vol.toLocaleString()}</span></div>`).join('');
+                const topZips = Object.entries(p.top_zip_codes_by_volume)
+                    .sort((a, b) => b[1] - a[1])
+                    .slice(0, 5)
+                    .map(([zip, vol]) => `<div style="display: flex; justify-content: space-between; padding: 6px 0; font-size: 0.85rem; border-bottom: 1px solid var(--zg-border-soft);"><span style="font-family: 'Oswald'; font-weight: 500;">${zip}</span><span style="color: var(--zg-text-muted);">${vol}</span></div>`).join('');
+
+                return `
+                    <div class="cluster-profile-card reveal">
+                        <div class="card-header">
+                            <h3 class="card-title">Cluster ${id} Profile — ${p.group_count} ZIP×Type Groups</h3>
+                        </div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 32px;">
+                            <div>
+                                <h4 style="font-family: 'Oswald'; font-size: 0.75rem; letter-spacing: 2px; text-transform: uppercase; color: var(--zg-accent); margin-bottom: 12px;">Top Complaint Types by Volume</h4>
+                                ${topTypes}
+                            </div>
+                            <div>
+                                <h4 style="font-family: 'Oswald'; font-size: 0.75rem; letter-spacing: 2px; text-transform: uppercase; color: var(--zg-accent); margin-bottom: 12px;">Top ZIP Codes by Volume</h4>
+                                ${topZips}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const metaEl = document.getElementById('cluster-meta');
+            const method = data.method;
+            metaEl.innerHTML = `
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px;">
+                    <div class="meta-card reveal">
+                        <h4>Methodology</h4>
+                        <ul>
+                            <li><strong>Unit of Analysis:</strong> ${method.unit_of_analysis}</li>
+                            <li><strong>Min. Complaints/Group:</strong> ${method.minimum_complaints_per_group}</li>
+                            <li><strong>Features:</strong> ${method.features.join(', ')}</li>
+                            <li><strong>Scaling:</strong> ${method.scaling}</li>
+                            <li><strong>Algorithms Compared:</strong> ${method.algorithms_compared.join(', ')}</li>
+                            <li><strong>Selected Model:</strong> ${method.selected_model} K=${method.selected_k}</li>
+                        </ul>
+                        <p style="margin-top: 12px; font-size: 0.8rem; color: var(--zg-accent);">${method.selection_note}</p>
+                    </div>
+                    <div class="meta-card reveal">
+                        <h4>Bootstrap Stability (ARI)</h4>
+                        <div class="stability-score">${(data.bootstrap_stability.mean_adjusted_rand_index * 100).toFixed(1)}%</div>
+                        <div class="stability-detail">
+                            Mean: ${data.bootstrap_stability.mean_adjusted_rand_index.toFixed(3)} |
+                            Std: ${data.bootstrap_stability.std_adjusted_rand_index.toFixed(3)} |
+                            Median: ${data.bootstrap_stability.median.toFixed(3)}<br>
+                            P10: ${data.bootstrap_stability.p10.toFixed(3)} | P90: ${data.bootstrap_stability.p90.toFixed(3)}
+                        </div>
+                        <p style="margin-top: 12px; font-size: 0.8rem; color: var(--zg-text-soft);">${data.bootstrap_stability.method}</p>
+                    </div>
+                    <div class="meta-card reveal">
+                        <h4>Caveats</h4>
+                        <ul>
+                            ${data.caveats.map(c => `<li>${c}</li>`).join('')}
+                        </ul>
+                    </div>
+                </div>
+            `;
+        }
+
+        // TRIAGE
+        async function loadTriage() {
+            try {
+                const res = await apiFetch('/api/map-markers?limit=500');
+                state.triageData = await res.json();
+                state.triageFiltered = [...state.triageData];
+                renderTriageTable();
+            } catch (err) {
+                console.error("Triage load failed", err);
+            }
+        }
+
+        function renderTriageTable() {
+            const tbody = document.getElementById('triage-table-body');
+            const search = document.getElementById('triage-search').value.toLowerCase();
+            const borough = document.getElementById('triage-borough').value;
+            const status = document.getElementById('triage-status').value;
+            const sort = document.getElementById('triage-sort').value;
+
+            state.triageFiltered = state.triageData.filter(m => {
+                if (search && !m.complaint_type.toLowerCase().includes(search) &&
+                    !m.incident_zip.includes(search) && !m.borough.toLowerCase().includes(search)) {
+                    return false;
+                }
+                if (borough && m.borough !== borough) return false;
+                if (status && m.status !== status) return false;
+                return true;
+            });
+
+            state.triageFiltered.sort((a, b) => {
+                if (sort === 'created_desc') return new Date(b.created_date) - new Date(a.created_date);
+                if (sort === 'created_asc') return new Date(a.created_date) - new Date(b.created_date);
+                if (sort === 'slow_desc') return (b.slow_48h || 0) - (a.slow_48h || 0);
+                if (sort === 'slow_asc') return (a.slow_48h || 0) - (b.slow_48h || 0);
+                return 0;
+            });
+
+            tbody.innerHTML = state.triageFiltered.slice(0, 200).map((m, i) => {
+                const risk = m.slow_48h === 1 ? 'HIGH' : m.slow_48h === 0 ? 'LOW' : 'UNKNOWN';
+                const riskClass = m.slow_48h === 1 ? 'badge-high' : m.slow_48h === 0 ? 'badge-low' : '';
+
+                return `
+                    <tr>
+                        <td style="font-family: 'Bebas Neue'; color: var(--zg-accent);">${i + 1}</td>
+                        <td style="font-family: 'Oswald'; font-size: 0.75rem;">${m.unique_key}</td>
+                        <td>${m.complaint_type}</td>
+                        <td>${m.borough || 'N/A'}</td>
+                        <td style="font-family: 'Oswald'; font-weight: 500;">${m.incident_zip || 'N/A'}</td>
+                        <td><span class="badge" style="background: ${m.status === 'OPEN' ? 'var(--zg-accent-soft)' : m.status === 'IN PROGRESS' ? 'var(--zg-accent-soft)' : 'var(--zg-text-soft)'}; color: ${m.status === 'OPEN' ? 'var(--zg-accent)' : m.status === 'IN PROGRESS' ? 'var(--zg-accent-hover)' : 'var(--zg-text-muted)'}; border-color: ${m.status === 'OPEN' ? 'var(--zg-accent)' : m.status === 'IN PROGRESS' ? 'var(--zg-accent-hover)' : 'var(--zg-text-muted)'};">${m.status || 'OPEN'}</span></td>
+                        <td><span class="badge ${riskClass}">${risk}</span></td>
+                        <td style="font-size: 0.8rem;">${m.created_date ? new Date(m.created_date).toLocaleDateString() : 'N/A'}</td>
+                        <td>${m.agency || 'N/A'}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // EXPORT
+        function exportDetailedReport() {
+            apiFetch('/api/priority?limit=200')
+                .then(res => res.json())
+                .then(data => {
+                    const headers = ['Rank', 'Borough', 'ZIP Code', 'Complaint Type', 'Volume', 'Predicted Risk', 'Impact Weight', 'Priority Score', 'Risk Tier'];
+                    const rows = data.map((item, i) => {
+                        const risk = item.avg_risk || 0;
+                        const riskLabel = risk >= 0.6 ? 'HIGH' : risk >= 0.4 ? 'MEDIUM' : 'LOW';
+                        return [
+                            i + 1,
+                            item.borough || 'N/A',
+                            item.zip,
+                            item.pt,
+                            item.volume,
+                            (risk * 100).toFixed(1) + '%',
+                            item.impact_weight.toFixed(1) + 'x',
+                            item.adjusted_priority_score.toFixed(1),
+                            riskLabel
+                        ];
+                    });
+
+                    const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+                    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                    const link = document.createElement('a');
+                    const url = URL.createObjectURL(blob);
+                    link.setAttribute('href', url);
+                    link.setAttribute('download', `nyc-311-detailed-report-${new Date().toISOString().split('T')[0]}.csv`);
+                    link.style.visibility = 'hidden';
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                })
+                .catch(err => {
+                    console.error('Export failed:', err);
+                    alert('Failed to export report. Please try again.');
+                });
+        }
+
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.style.cssText = `
+                position: fixed; bottom: 32px; right: 32px; z-index: 10001;
+                background: var(--zg-panel); color: var(--zg-text); padding: 16px 24px;
+                font-family: 'Oswald'; font-size: 0.8rem; letter-spacing: 1px; text-transform: uppercase;
+                border: 2px solid var(--zg-accent); box-shadow: var(--zg-shadow);
+                animation: slideIn 0.3s ease;
+            `;
+            toast.innerText = message;
+            document.body.appendChild(toast);
+            setTimeout(() => {
+                toast.style.animation = 'slideOut 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // Initialize
+        window.addEventListener('load', () => {
+            init();
+        });
+    </script>
+</body>
+</html>

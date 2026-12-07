@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZeBeyond — Power Systems</title>
+    <link rel="stylesheet" href="ze-beyond.css" />
+    <style>
+        /* Mockup-specific overrides to match the image layout */
+        .mockup-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 40px;
+            padding: 60px;
+            background: var(--zg-bg);
+            min-height: 100vh;
+        }
+        .tablet-mockup {
+            width: 800px;
+            height: 560px;
+            background: var(--zg-panel);
+            border: 8px solid #222;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 40px 80px rgba(0,0,0,0.8);
+            position: relative;
+        }
+        .phone-mockup {
+            width: 300px;
+            height: 600px;
+            background: var(--zg-panel);
+            border: 8px solid #222;
+            border-radius: 40px;
+            overflow: hidden;
+            box-shadow: 0 40px 80px rgba(0,0,0,0.8);
+        }
+        .mockup-content { padding: 30px; color: var(--zg-text); }
+        .hero-text { font-family: sans-serif; font-size: 3rem; font-weight: 700; margin-bottom: 20px; color: var(--zg-text); }
+        .accent-btn {
+            background: var(--zg-accent); color: var(--zg-ink);
+            padding: 12px 24px; border-radius: 6px; font-weight: 600;
+            display: inline-block; text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="mockup-container">
+        <!-- Tablet area (replaces main dashboard layout) -->
+        <div class="tablet-mockup">
+            <div class="mockup-content">
+                <div style="margin-bottom: 40px;">
+                    <div style="font-weight: bold; font-size: 1.2rem; margin-bottom: 5px;">ZeBeyond</div>
+                </div>
+                <h1 class="hero-text">Size and simulate<br>power systems fast</h1>
+                <p style="color: var(--zg-text-soft); margin-bottom: 30px; max-width: 400px;">Generate application-specific answers and demonstrate performance with unprecedented speed and fidelity.</p>
+                <div style="display: flex; gap: 15px;">
+                    <a href="#" class="accent-btn">Contact us</a>
+                    <a href="#" style="border: 1px solid var(--zg-border); color: white; padding: 12px 24px; border-radius: 6px; text-decoration: none;">View demo</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Phone area -->
+        <div class="phone-mockup">
+            <div class="mockup-content">
+                <div style="font-weight: bold; margin-bottom: 20px;">ZeBeyond</div>
+                <h2 style="font-size: 1.5rem; margin-bottom: 15px;">Case studies</h2>
+                <p style="font-size: 0.9rem; color: var(--zg-text-soft);">Discover how we've turned ideas into impactful solutions.</p>
+                <div style="margin-top: 30px; background: var(--zg-panel-2); padding: 15px; border-radius: 10px;">
+                    <div style="font-size: 0.8rem; margin-bottom: 10px;">Automotive — EV</div>
+                    <div style="background: var(--zg-bg); height: 100px; display: flex; align-items: center; justify-content: center; margin-bottom: 10px;">[Vehicle Image]</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
